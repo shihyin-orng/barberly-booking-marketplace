@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Barberly architecture
+- Keep TanStack Start and its file-based router: the supported platform framework is fixed.
+- V1 accounts use Lovable Cloud auth only; role is customer/shop in user metadata, with no custom tables, because app data arrives in later milestones.
+- React component files use PascalCase; route filenames follow TanStack conventions for generated route IDs.
+- Media is referenced through asset JSON pointers to keep binaries out of the repository.
