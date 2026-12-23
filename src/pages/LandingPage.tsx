@@ -1,13 +1,11 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { Link } from 'react-router-dom';
+import { useAppNavigate } from '@/lib/navigation';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useEffect, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ArrowRight, Search, BadgeCheck, CalendarCheck2, ShieldCheck, Star, Scissors } from 'lucide-react';
 import { BarberCard, type Barber } from '@/components/BarberCard';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-export const Route = createFileRoute('/')({
-  validateSearch: (search: Record<string, unknown>): { q?: string; service?: string } => ({ ...(typeof search['q'] === 'string' ? { q: search['q'] } : {}), ...(typeof search['service'] === 'string' ? { service: search['service'] } : {}) }),
-  head: () => ({ meta: [{ title: 'Barberly — Your next great hair day' }, { name: 'description', content: 'Discover talented barbers and hair stylists. Find your people, your style, and your next great hair day with Barberly.' }, { property: 'og:title', content: 'Barberly — Your next great hair day' }, { property: 'og:description', content: 'Good hair starts with the right person. Discover your next favorite barber.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }),
-  component: LandingPage,
-});
 const barbers: Barber[] = [
   { name: 'Alex Morgan', shop: 'The Modern Chair', location: 'Brooklyn, New York', services: ['Cut', 'Beard'], rating: '4.9', reviews: 128, price: 35, image: '/images/barber-portrait-0.jpg' },
   { name: 'Sophie Ellis', shop: 'Sunday Hair Studio', location: 'SoHo, New York', services: ['Cut', 'Color', 'Perm'], rating: '4.9', reviews: 96, price: 45, image: '/images/barber-portrait-1.jpg' },
@@ -15,9 +13,11 @@ const barbers: Barber[] = [
   { name: 'Jamie Park', shop: 'Atelier Hair', location: 'Williamsburg, New York', services: ['Cut', 'Color', 'Perm'], rating: '4.8', reviews: 112, price: 50, image: '/images/barber-portrait-3.jpg' },
 ];
 const features = [{ Icon: BadgeCheck, label: 'Verified Barbers', text: 'Great hands. Real expertise.' }, { Icon: CalendarCheck2, label: 'Instant Booking', text: 'Your time, beautifully simplified.' }, { Icon: ShieldCheck, label: 'Secure Payment', text: 'A little less to worry about.' }, { Icon: Star, label: 'Top-Rated Styles', text: 'Loved by people like you.' }];
-function LandingPage() {
-  const search = Route.useSearch();
-  const navigate = Route.useNavigate();
+export function LandingPage() {
+  useDocumentTitle('Barberly — Your next great hair day');
+  const [params] = useSearchParams();
+  const search = { q: params.get('q') ?? undefined, service: params.get('service') ?? undefined };
+  const navigate = useAppNavigate();
   const [query, setQuery] = useState(search.q ?? '');
   const [selected, setSelected] = useState<Barber | null>(null);
   const [ready, setReady] = useState(false);

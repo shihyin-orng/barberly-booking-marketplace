@@ -1,16 +1,15 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { Link } from 'react-router-dom';
+import { useAppNavigate } from '@/lib/navigation';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Scissors } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/components/AuthProvider';
 import { signUpOptions, type AccountRole } from '@/lib/barberly';
-export const Route = createFileRoute('/login')({
-  head: () => ({ meta: [{ title: 'Sign in or join — Barberly' }, { name: 'description', content: 'Join Barberly as a customer or barber. Sign in to your next great hair day.' }, { property: 'og:title', content: 'Join Barberly' }, { property: 'og:description', content: 'A fresh start for customers and barbers.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }),
-  component: LoginPage,
-});
-function LoginPage() {
-  const navigate = useNavigate();
+export function LoginPage() {
+  useDocumentTitle('Sign in or join — Barberly');
+  const navigate = useAppNavigate();
   const { user, loading } = useAuth();
   const [mode, setMode] = useState('signin');
   const [role, setRole] = useState<AccountRole>('customer');

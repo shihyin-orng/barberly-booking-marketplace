@@ -1,24 +1,50 @@
-import { QueryClient } from "@tanstack/react-query";
-import { createRouter, rootRouteId } from "@tanstack/react-router";
-import { describe, expect, it } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
 
-import { routeTree } from "@/routeTree.gen";
+// No network in tests: a signed-out Supabase client.
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    auth: {
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+      getUser: () => Promise.resolve({ data: { user: null }, error: null }),
+      signOut: () => Promise.resolve({ error: null }),
+    },
+  },
+}));
 
-// Match routes without running loaders or rendering: loaders may need a server or
-// network the test run lacks, and jsdom never loads the stylesheets React waits on.
-describe("App routing", () => {
-  it("matches only the three v1 content routes", () => {
-    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
-    for (const path of ["/", "/login", "/barbers"]) {
-      expect(router.matchRoutes(path).at(-1)?.routeId).toBe(path);
-    }
-    expect(Object.keys(router.routesByPath).sort()).toEqual(["/", "/barbers", "/login"]);
+import { App } from "@/App";
+import { AuthProvider } from "@/components/AuthProvider";
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </MemoryRouter>,
+  );
+}
+
+describe("App routing (Vite SPA)", () => {
+  it("renders the landing page at /", () => {
+    renderAt("/");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Style withConfident Hair");
+    expect(screen.getByText("© 2026 Barberly")).toBeInTheDocument();
   });
-  it("matches a page for / instead of falling back to not found", () => {
-    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 
-    const matches = router.matchRoutes("/");
+  it("renders the sign-in page at /login", () => {
+    renderAt("/login");
+    expect(screen.getByRole("tab", { name: "Sign Up" })).toBeInTheDocument();
+  });
 
-    expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
+  it("redirects a signed-out visitor from /barbers to /login", async () => {
+    renderAt("/barbers");
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Sign In" })).toBeInTheDocument());
+  });
+
+  it("shows the 404 page for unknown paths", () => {
+    renderAt("/dashboard");
+    expect(screen.getByText("Page not found")).toBeInTheDocument();
   });
 });
