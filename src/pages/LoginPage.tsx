@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff, Scissors } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/components/AuthProvider';
-import { signUpOptions, type AccountRole } from '@/lib/barberly';
+import { accountRole, homeFor, signUpOptions, type AccountRole } from '@/lib/barberly';
 export function LoginPage() {
   useDocumentTitle('Sign in or join — Barberly');
   const navigate = useAppNavigate();
@@ -19,19 +19,24 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  useEffect(() => { if (!loading && user) void navigate({ to: '/barbers', replace: true }); }, [user, loading, navigate]);
+  // Post-login redirect branches on profiles.role: shop → /shop, customer → /barbers.
+  async function goHome(userId: string, replace = false) {
+    const { data } = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle();
+    await navigate({ to: homeFor(accountRole(data?.role)), replace });
+  }
+  useEffect(() => { if (!loading && user && !busy) void goHome(user.id, true); }, [user, loading]); // eslint-disable-line react-hooks/exhaustive-deps
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
     try {
       if (mode === 'signup') {
         const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: signUpOptions(role, window.location.origin) });
         if (authError) throw authError;
-        if (data.session) await navigate({ to: '/barbers' });
+        if (data.session && data.user) await goHome(data.user.id);
         else setNotice('Check your email to confirm your account before signing in.');
       } else {
-        const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (authError) throw authError;
-        await navigate({ to: '/barbers' });
+        await goHome(data.user.id);
       }
     } catch (err) { setError(err instanceof Error ? err.message : 'We couldn’t sign you in. Please try again.'); }
     finally { setBusy(false); }

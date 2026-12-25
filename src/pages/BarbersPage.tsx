@@ -1,38 +1,36 @@
-import { Link } from 'react-router-dom';
-import { useAppNavigate } from '@/lib/navigation';
+import { Link, useNavigate } from 'react-router-dom';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useEffect, useState } from 'react';
-import { ArrowRight, LogOut, Scissors, Sparkles } from 'lucide-react';
-import { useAuth } from '@/components/AuthProvider';
+import { ArrowRight, LogOut, Scissors, Sparkles, Store } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { accountRole, roleMessages } from '@/lib/barberly';
+import { roleMessages } from '@/lib/barberly';
+import { signOutTo, useProfile } from '@/hooks/use-profile';
+import { LoadingScreen } from '@/components/ShopShell';
+
 export function BarbersPage() {
   useDocumentTitle('Your Barberly — Coming soon');
-  const { user, loading } = useAuth();
-  const navigate = useAppNavigate();
+  const { user, profile, role, ready, error: loadError } = useProfile();
+  const navigate = useNavigate();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [verified, setVerified] = useState(false);
-  useEffect(() => {
-    let active = true;
-    if (!loading && !user) void navigate({ to: '/login', replace: true });
-    if (user) {
-      supabase.auth.getUser().then(({ data, error: authError }) => {
-        if (!active) return;
-        if (authError || !data.user) void navigate({ to: '/login', replace: true });
-        else setVerified(true);
-      });
-    }
-    return () => { active = false; };
-  }, [user, loading, navigate]);
+  const [upgrading, setUpgrading] = useState(false);
+
+  // Shops live in their dashboard; this page is the customer landing.
+  useEffect(() => { if (ready && profile && role === 'shop') navigate('/shop', { replace: true }); }, [ready, profile, role, navigate]);
+
   async function signOut() {
     setBusy(true); setError('');
-    const { error: authError } = await supabase.auth.signOut();
-    if (authError) { setError('Sign out failed. Please try again.'); setBusy(false); }
-    else await navigate({ to: '/login', replace: true });
+    const message = await signOutTo(navigate);
+    if (message) { setError(message); setBusy(false); }
   }
-  if (loading || !user || !verified) return <main className="loading-page"><span className="wordmark">Barberly.</span><p role="status">Getting things ready…</p></main>;
-  const role = accountRole(user.user_metadata);
-  const message = roleMessages[role];
-  return <div className="shell-page"><header className="shell-header page-width"><Link to="/" className="wordmark">Barberly<span>.</span></Link><div className="shell-account"><div className="account-greeting"><span>Hi {user.email}</span>{role === 'shop' && <span className="role-tag">barber</span>}</div><button className="outline-button" onClick={signOut} disabled={busy}><LogOut size={15} />{busy ? 'Signing out…' : 'Sign Out'}</button></div></header><main className="shell-body"><div className="shell-illustration"><Scissors size={45} strokeWidth={1.1} /><Sparkles className="shell-sparkle" size={22} strokeWidth={1.2} /></div><span className="eyebrow">THIS IS JUST THE BEGINNING</span><h1>{message.heading}</h1><p className="shell-description">{message.english}</p><p className="shell-chinese" lang="zh-Hant">{message.chinese}</p><span className="coming-soon"><span /> COMING SOON</span><Link to="/" className="text-link">Explore Barberly <ArrowRight size={16} /></Link>{error && <p className="form-error" role="alert">{error}</p>}</main><footer className="shell-footer">© 2026 Barberly</footer></div>;
+  async function becomeShop() {
+    setUpgrading(true); setError('');
+    const { data, error: rpcError } = await supabase.rpc('become_shop');
+    if (rpcError || data !== 'shop') { setError('We couldn’t open your shop. Please try again.'); setUpgrading(false); return; }
+    navigate('/shop', { replace: true });
+  }
+
+  if (!ready || !user || role === 'shop') return <LoadingScreen />;
+  const message = roleMessages.customer;
+  return <div className="shell-page"><header className="shell-header page-width"><Link to="/" className="wordmark">Barberly<span>.</span></Link><div className="shell-account"><div className="account-greeting"><span>Hi {user.email}</span></div><button className="outline-button" onClick={signOut} disabled={busy}><LogOut size={15} />{busy ? 'Signing out…' : 'Sign Out'}</button></div></header><main className="shell-body"><div className="shell-illustration"><Scissors size={45} strokeWidth={1.1} /><Sparkles className="shell-sparkle" size={22} strokeWidth={1.2} /></div><span className="eyebrow">THIS IS JUST THE BEGINNING</span><h1>{message.heading}</h1><p className="shell-description">{message.english}</p><p className="shell-chinese" lang="zh-Hant">{message.chinese}</p><span className="coming-soon"><span /> COMING SOON</span><div className="become-shop"><p>Cut hair for a living? Open your own shop on Barberly.</p><button className="dark-button" onClick={becomeShop} disabled={upgrading || !profile}><Store size={16} />{upgrading ? 'Opening your shop…' : 'Become a shop'}</button></div><Link to="/" className="text-link">Explore Barberly <ArrowRight size={16} /></Link>{(error || loadError) && <p className="form-error" role="alert">{error || loadError}</p>}</main><footer className="shell-footer">© 2026 Barberly</footer></div>;
 }
