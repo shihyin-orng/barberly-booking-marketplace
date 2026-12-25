@@ -315,8 +315,7 @@ body:after { content: ''; position: fixed; inset: 0; pointer-events: none; z-ind
 .wordmark, .hero h1, h2, .auth-form-wrap h1, .shell-body h1, .photo-caption span:last-child, .partner-serif, .partner-atelier { font-weight: 900; font-variation-settings: 'SOFT' 100, 'WONK' 1; letter-spacing: -.02em; }
 .hero h1 em, .hero h1 span { font-style: italic; }
 .wordmark span, .heading-dot { color: var(--foreground); }
-.hero-photo, .barber-photo, .auth-editorial { background: var(--background); }
-.hero-photo img, .barber-photo img, .auth-editorial > img { filter: grayscale(1) contrast(1.45) brightness(1.05); mix-blend-mode: multiply; }
+.hero-photo, .barber-photo, .auth-editorial { position: relative; z-index: 61; }
 .hero { border: 2px solid var(--border); }
 .hero-photo { border: 2px solid var(--border); }
 .hero-search, .nav-search, .auth-input { background: var(--card); border: 2px solid var(--border); box-shadow: none; }
