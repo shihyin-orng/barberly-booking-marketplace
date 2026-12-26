@@ -26,6 +26,24 @@ export type Database = {
         Update: { address?: string | null; created_at?: string; id?: string; intro?: string | null; name?: string; shop_id?: string }
         Relationships: [{ foreignKeyName: "barbers_shop_id_fkey"; columns: ["shop_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }]
       }
+      booking_slots: {
+        Row: { booking_id: string; slot_id: string }
+        Insert: { booking_id: string; slot_id: string }
+        Update: { booking_id?: string; slot_id?: string }
+        Relationships: [
+          { foreignKeyName: "booking_slots_booking_id_fkey"; columns: ["booking_id"]; isOneToOne: false; referencedRelation: "bookings"; referencedColumns: ["id"] },
+          { foreignKeyName: "booking_slots_slot_id_fkey"; columns: ["slot_id"]; isOneToOne: true; referencedRelation: "bookable_slots"; referencedColumns: ["id"] },
+        ]
+      }
+      bookings: {
+        Row: { created_at: string; customer_id: string; id: string; paid_at: string | null; payout_id: string | null; price: number; service_id: string; status: string; updated_at: string }
+        Insert: { created_at?: string; customer_id: string; id?: string; paid_at?: string | null; payout_id?: string | null; price: number; service_id: string; status?: string; updated_at?: string }
+        Update: { created_at?: string; customer_id?: string; id?: string; paid_at?: string | null; payout_id?: string | null; price?: number; service_id?: string; status?: string; updated_at?: string }
+        Relationships: [
+          { foreignKeyName: "bookings_customer_id_fkey"; columns: ["customer_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "bookings_service_id_fkey"; columns: ["service_id"]; isOneToOne: false; referencedRelation: "services"; referencedColumns: ["id"] },
+        ]
+      }
       bookable_slots: {
         Row: { barber_id: string; created_at: string; ends_at: string; id: string; starts_at: string }
         Insert: { barber_id: string; created_at?: string; ends_at: string; id?: string; starts_at: string }
@@ -56,9 +74,14 @@ export type Database = {
         Row: { address: string | null; created_at: string | null; id: string | null; intro: string | null; name: string | null; shop_id: string | null }
         Relationships: []
       }
+      bookings_with_start: {
+        Row: { created_at: string | null; customer_id: string | null; ends_at: string | null; id: string | null; paid_at: string | null; payout_id: string | null; price: number | null; service_id: string | null; starts_at: string | null; status: string | null; updated_at: string | null }
+        Relationships: []
+      }
     }
     Functions: {
       become_shop: { Args: Record<PropertyKey, never>; Returns: string }
+      create_booking: { Args: { p_service_id: string; p_start_slot_id: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never

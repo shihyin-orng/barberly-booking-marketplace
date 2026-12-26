@@ -7,6 +7,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/components/AuthProvider';
 import { accountRole, homeFor, signUpOptions, type AccountRole } from '@/lib/barberly';
+import { safeNext } from '@/lib/booking';
 export function LoginPage() {
   useDocumentTitle('Sign in or join — Barberly');
   const navigate = useAppNavigate();
@@ -22,7 +23,10 @@ export function LoginPage() {
   // Post-login redirect branches on profiles.role: shop → /shop, customer → /barbers.
   async function goHome(userId: string, replace = false) {
     const { data } = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle();
-    await navigate({ to: homeFor(accountRole(data?.role)), replace });
+    const home = homeFor(accountRole(data?.role));
+    // Customers return to the page that sent them here (e.g. Book on /barbers/:id); shops always go to /shop.
+    const next = home === '/barbers' ? safeNext(new URLSearchParams(window.location.search).get('next')) : null;
+    await navigate({ to: next ?? home, replace });
   }
   useEffect(() => { if (!loading && user && !busy) void goHome(user.id, true); }, [user, loading]); // eslint-disable-line react-hooks/exhaustive-deps
   async function submit(event: FormEvent) {
