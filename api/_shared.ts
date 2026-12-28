@@ -11,7 +11,7 @@ export type ApiResponse = ServerResponse & {
 };
 
 function requireEnv(name: string): string {
-  const v = process.env[name]?.trim();
+  const v = process.env[name]?.replace(/\s+/g, ''); // keys and URLs never contain whitespace (a pasted line break broke one)
   if (!v) throw new Error(`Missing env var ${name}`);
   return v;
 }
@@ -26,13 +26,19 @@ const supabaseAuth = createClient(SUPABASE_URL, requireEnv('VITE_SUPABASE_PUBLIS
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
+/** Error text that is safe to log: secrets (and anything after their prefix up to a quote) are masked. */
+export function safeErr(e: unknown): string {
+  const raw = e instanceof Error ? `${e.name}: ${e.message}` : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e);
+  return raw.replace(/(sb_secret_|sb_publishable_|sk_(?:test|live)_|rk_(?:test|live)_|whsec_|eyJ)[^"'\s]*(\s[^"']*)?/g, '$1[redacted]').slice(0, 300);
+}
+
 /** The signed-in Supabase user behind `Authorization: Bearer <access token>`, or null. */
 export async function userFromRequest(req: ApiRequest) {
   const auth = req.headers.authorization ?? '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
   if (!token) return null;
   const { data, error } = await supabaseAuth.auth.getUser(token);
-  if (error) console.error('auth: token rejected', error.status, error.message);
+  if (error) console.error('auth: token rejected', error.status, safeErr(error));
   return error ? null : data.user;
 }
 

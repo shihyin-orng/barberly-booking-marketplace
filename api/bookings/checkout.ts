@@ -2,7 +2,7 @@
 // Returns a Stripe Checkout page for the caller's own pending_payment booking.
 // One payable page per booking: an open session is reused, never duplicated.
 import Stripe from 'stripe';
-import { supabaseAdmin, SITE_URL, toStripeAmount, userFromRequest, readBookingId, type ApiRequest, type ApiResponse } from '../_shared.js';
+import { supabaseAdmin, SITE_URL, toStripeAmount, userFromRequest, readBookingId, type ApiRequest, type ApiResponse, safeErr } from '../_shared.js';
 
 const stripe = new Stripe(process.env['STRIPE_SECRET_KEY'] ?? '');
 
@@ -25,7 +25,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     .eq('id', bookingId)
     .maybeSingle();
   const booking = data as BookingRow | null;
-  if (error) { console.error('load booking failed', error.code, error.message); return res.status(500).json({ error: 'could not load booking' }); }
+  if (error) { console.error('load booking failed', error.code, safeErr(error)); return res.status(500).json({ error: 'could not load booking' }); }
   if (!booking || booking.customer_id !== user.id) return res.status(404).json({ error: 'booking not found' });
   if (booking.status !== 'pending_payment') return res.status(409).json({ error: 'booking is not awaiting payment' });
 
@@ -73,7 +73,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
     return res.status(200).json({ url: session.url });
   } catch (e) {
-    console.error('checkout: stripe error', e instanceof Error ? e.message : e);
+    console.error('checkout: stripe error', safeErr(e));
     return res.status(502).json({ error: 'payment page could not be created' });
   }
 }

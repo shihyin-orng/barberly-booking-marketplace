@@ -1,7 +1,7 @@
 // POST /api/stripe/webhook — the ONLY place a booking becomes 'paid'.
 // The ORNG sandbox also sends events for other apps, so anything that isn't a Barberly booking is acked with 200 and ignored.
 import Stripe from 'stripe';
-import { supabaseAdmin, toStripeAmount, type ApiRequest, type ApiResponse } from '../_shared.js';
+import { supabaseAdmin, toStripeAmount, type ApiRequest, type ApiResponse, safeErr } from '../_shared.js';
 
 // Read the RAW body ourselves — a parsed/re-serialized body breaks the signature check.
 export const config = { api: { bodyParser: false } };
@@ -72,7 +72,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       console.error('webhook: duplicate payment intent', b.id, paymentIntent);
       return res.status(200).json({ received: true, ignored: 'duplicate payment intent' });
     }
-    console.error('webhook: update failed', b.id, updateError.message);
+    console.error('webhook: update failed', b.id, safeErr(updateError));
     return res.status(500).json({ error: 'update failed' }); // Stripe will retry
   }
   if (!flipped?.length) {

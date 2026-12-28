@@ -2,7 +2,7 @@
 // Cancels the caller's own pending_payment booking AND closes its Stripe page first,
 // so a cancelled (slot-released) booking can't be paid afterwards.
 import Stripe from 'stripe';
-import { supabaseAdmin, userFromRequest, readBookingId, type ApiRequest, type ApiResponse } from '../_shared.js';
+import { supabaseAdmin, userFromRequest, readBookingId, type ApiRequest, type ApiResponse, safeErr } from '../_shared.js';
 
 const stripe = new Stripe(process.env['STRIPE_SECRET_KEY'] ?? '');
 
@@ -16,7 +16,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const { data, error } = await supabaseAdmin.from('bookings')
     .select('id, customer_id, status, stripe_checkout_session_id').eq('id', bookingId).maybeSingle();
   const booking = data as { id: string; customer_id: string; status: string; stripe_checkout_session_id: string | null } | null;
-  if (error) { console.error('load booking failed', error.code, error.message); return res.status(500).json({ error: 'could not load booking' }); }
+  if (error) { console.error('load booking failed', error.code, safeErr(error)); return res.status(500).json({ error: 'could not load booking' }); }
   if (!booking || booking.customer_id !== user.id) return res.status(404).json({ error: 'booking not found' });
   if (booking.status !== 'pending_payment') return res.status(409).json({ error: 'only an unpaid booking can be cancelled' });
 
@@ -30,7 +30,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       }
     } catch (e) {
       // e.g. it completed between retrieve and expire — don't cancel a booking that may be paid.
-      console.error('cancel: could not close checkout', booking.id, e instanceof Error ? e.message : e);
+      console.error('cancel: could not close checkout', booking.id, safeErr(e));
       return res.status(409).json({ error: 'payment in progress, try again shortly' });
     }
   }
