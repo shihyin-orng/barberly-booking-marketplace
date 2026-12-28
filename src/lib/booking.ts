@@ -56,7 +56,7 @@ export function safeNext(next: string | null | undefined): string | null {
 }
 
 export const STATUS_LABELS: Record<string, string> = {
-  pending_payment: 'Pending payment',
+  pending_payment: 'Reserved',  // DB status stays pending_payment; no payment step until M2.1
   paid: 'Paid',
   cancelled: 'Cancelled',
 };

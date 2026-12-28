@@ -57,3 +57,11 @@ describe('safeNext / errMessage', () => {
     expect(errMessage(null, 'fallback')).toBe('fallback');
   });
 });
+
+describe('STATUS_LABELS', () => {
+  it('shows a held booking as Reserved and a cancelled one as Cancelled', async () => {
+    const { STATUS_LABELS } = await import('@/lib/booking');
+    expect(STATUS_LABELS['pending_payment']).toBe('Reserved');
+    expect(STATUS_LABELS['cancelled']).toBe('Cancelled');
+  });
+});

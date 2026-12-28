@@ -55,7 +55,7 @@ export function MyBookingsPage() {
     <section className="dash-intro">
       <span className="eyebrow">YOUR CHAIR IS SAVED</span>
       <h1>My bookings</h1>
-      <p>Times are Taipei time (GMT+8). Payment comes in a later step — bookings wait as “Pending payment”.</p>
+      <p>Times are Taipei time (GMT+8). Your time is held as soon as you book — payment comes in a later step.</p>
     </section>
     {(error || loadError) && <p className="form-error" role="alert">{error || loadError}</p>}
     {rows === null && !error && <p role="status">Loading…</p>}
