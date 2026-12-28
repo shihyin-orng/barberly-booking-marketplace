@@ -11,13 +11,18 @@ export type ApiResponse = ServerResponse & {
 };
 
 function requireEnv(name: string): string {
-  const v = process.env[name];
+  const v = process.env[name]?.trim();
   if (!v) throw new Error(`Missing env var ${name}`);
   return v;
 }
 
 // Service-role client: bypasses RLS, so only use it after checking who is asking.
-export const supabaseAdmin = createClient(requireEnv('VITE_SUPABASE_URL'), requireEnv('SUPABASE_SECRET_KEY'), {
+const SUPABASE_URL = requireEnv('VITE_SUPABASE_URL');
+export const supabaseAdmin = createClient(SUPABASE_URL, requireEnv('SUPABASE_SECRET_KEY'), {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+// Token checks use the public (publishable) key — the standard way to validate a user's access token.
+const supabaseAuth = createClient(SUPABASE_URL, requireEnv('VITE_SUPABASE_PUBLISHABLE_KEY'), {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
@@ -26,7 +31,8 @@ export async function userFromRequest(req: ApiRequest) {
   const auth = req.headers.authorization ?? '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
   if (!token) return null;
-  const { data, error } = await supabaseAdmin.auth.getUser(token);
+  const { data, error } = await supabaseAuth.auth.getUser(token);
+  if (error) console.error('auth: token rejected', error.status, error.message);
   return error ? null : data.user;
 }
 
