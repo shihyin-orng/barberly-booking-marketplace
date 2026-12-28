@@ -36,7 +36,7 @@ export type Database = {
         ]
       }
       bookings: {
-        Row: { created_at: string; customer_id: string; id: string; paid_at: string | null; payout_id: string | null; price: number; service_id: string; status: string; updated_at: string }
+        Row: { created_at: string; customer_id: string; id: string; paid_at: string | null; payout_id: string | null; price: number; service_id: string; status: string; stripe_checkout_session_id: string | null; stripe_payment_intent_id: string | null; updated_at: string }
         Insert: { created_at?: string; customer_id: string; id?: string; paid_at?: string | null; payout_id?: string | null; price: number; service_id: string; status?: string; updated_at?: string }
         Update: { created_at?: string; customer_id?: string; id?: string; paid_at?: string | null; payout_id?: string | null; price?: number; service_id?: string; status?: string; updated_at?: string }
         Relationships: [
@@ -49,6 +49,12 @@ export type Database = {
         Insert: { barber_id: string; created_at?: string; ends_at: string; id?: string; starts_at: string }
         Update: { barber_id?: string; created_at?: string; ends_at?: string; id?: string; starts_at?: string }
         Relationships: [{ foreignKeyName: "bookable_slots_barber_id_fkey"; columns: ["barber_id"]; isOneToOne: false; referencedRelation: "barbers"; referencedColumns: ["id"] }]
+      }
+      commission_rates: {
+        Row: { effective_from: string; id: string; note: string | null; platform_pct: number }
+        Insert: { effective_from: string; id?: string; note?: string | null; platform_pct: number }
+        Update: { effective_from?: string; id?: string; note?: string | null; platform_pct?: number }
+        Relationships: []
       }
       platform_settings: {
         Row: { currency: string; currency_minor_units: number; id: boolean; slot_minutes: number; updated_at: string }

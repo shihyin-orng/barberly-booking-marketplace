@@ -9,6 +9,7 @@ import type { Tables } from '@/integrations/supabase/types';
 import { formatPrice, taipeiDate, taipeiTime } from '@/lib/barberly';
 import { STATUS_LABELS } from '@/lib/booking';
 import { errMessage } from '@/lib/errors';
+import { cancelBooking, startCheckout } from '@/lib/checkout';
 
 type Row = Tables<'bookings_with_start'>;
 type ServiceInfo = { id: string; name: string; barber_id: string; barbers: { name: string } | null };
@@ -43,11 +44,17 @@ export function MyBookingsPage() {
 
   async function cancel(id: string) {
     setBusyId(id); setError('');
-    // The trg_free_slots_on_cancel trigger frees the held slots — never delete booking_slots here.
-    const { data, error: cancelError } = await supabase.from('bookings').update({ status: 'cancelled' }).eq('id', id).select('id');
+    // Server closes the Stripe page, then cancels; the trg_free_slots_on_cancel trigger frees the slots.
+    const cancelError = await cancelBooking(id);
     setBusyId('');
-    if (cancelError || !data?.length) { setError(errMessage(cancelError, 'We couldn’t cancel that booking.')); return; }
+    if (cancelError) { setError(cancelError); await load(); return; }
     await load();
+  }
+
+  async function pay(id: string) {
+    setBusyId(id); setError('');
+    const payError = await startCheckout(id);
+    if (payError) { setBusyId(''); setError(payError); }
   }
 
   if (!ready || !user || role === 'shop') return <LoadingScreen />;
@@ -55,7 +62,7 @@ export function MyBookingsPage() {
     <section className="dash-intro">
       <span className="eyebrow">YOUR CHAIR IS SAVED</span>
       <h1>My bookings</h1>
-      <p>Times are Taipei time (GMT+8). Your time is held as soon as you book — payment comes in a later step.</p>
+      <p>Times are Taipei time (GMT+8). A Reserved time is held for you until you pay or cancel it. Paid bookings can’t be cancelled here.</p>
     </section>
     {(error || loadError) && <p className="form-error" role="alert">{error || loadError}</p>}
     {rows === null && !error && <p role="status">Loading…</p>}
@@ -71,7 +78,10 @@ export function MyBookingsPage() {
         <div className="booking-meta">
           <strong>{formatPrice(r.price ?? 0)}</strong>
           <span className="role-tag">{STATUS_LABELS[r.status ?? ''] ?? r.status}</span>
-          {live && r.id && <button className="outline-button" onClick={() => cancel(r.id!)} disabled={busyId === r.id}>{busyId === r.id ? 'Cancelling…' : 'Cancel'}</button>}
+          {r.status === 'pending_payment' && r.id && <>
+            <button className="dark-button" onClick={() => pay(r.id!)} disabled={busyId === r.id}>{busyId === r.id ? 'Working…' : 'Pay now'}</button>
+            <button className="outline-button" onClick={() => cancel(r.id!)} disabled={busyId === r.id}>Cancel</button>
+          </>}
         </div>
       </li>;
     })}</ul>}

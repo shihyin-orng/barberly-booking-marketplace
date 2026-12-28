@@ -1,0 +1,42 @@
+// Shared server-only helpers for the Vercel serverless functions under /api.
+// Files starting with "_" are not deployed as routes. Never import this from src/ (browser code).
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createClient } from '@supabase/supabase-js';
+
+// Minimal shape of Vercel's Node.js request/response helpers (avoids the heavy @vercel/node package).
+export type ApiRequest = IncomingMessage & { body?: unknown; query?: Record<string, string | string[]> };
+export type ApiResponse = ServerResponse & {
+  status: (code: number) => ApiResponse;
+  json: (body: unknown) => ApiResponse;
+};
+
+function requireEnv(name: string): string {
+  const v = process.env[name];
+  if (!v) throw new Error(`Missing env var ${name}`);
+  return v;
+}
+
+// Service-role client: bypasses RLS, so only use it after checking who is asking.
+export const supabaseAdmin = createClient(requireEnv('VITE_SUPABASE_URL'), requireEnv('SUPABASE_SECRET_KEY'), {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+/** The signed-in Supabase user behind `Authorization: Bearer <access token>`, or null. */
+export async function userFromRequest(req: ApiRequest) {
+  const auth = req.headers.authorization ?? '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!token) return null;
+  const { data, error } = await supabaseAdmin.auth.getUser(token);
+  return error ? null : data.user;
+}
+
+/** booking_id from a JSON body, only if it looks like a UUID. */
+export function readBookingId(req: ApiRequest): string {
+  const body = (req.body ?? {}) as { booking_id?: unknown };
+  const id = typeof body.booking_id === 'string' ? body.booking_id : '';
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : '';
+}
+
+export const SITE_URL = 'https://barberly-booking-marketplace.vercel.app';
+
+export { toStripeAmount } from './_money.js';

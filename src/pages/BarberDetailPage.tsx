@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarCheck, ChevronLeft, ChevronRight, MapPin, Scissors, X } from 'lucide-react';
-import { toast } from 'sonner';
+import { startCheckout } from '@/lib/checkout';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useAuth } from '@/components/AuthProvider';
 import { BuyerShell } from '@/components/BuyerShell';
@@ -108,7 +108,7 @@ export function BarberDetailPage() {
       </section>
     </div>}
     {barber && open && <BookDialog open={open} onOpenChange={setOpen} services={services} slots={slots} held={held}
-      onBooked={async () => { setOpen(false); toast.success('Booking created — find it in My bookings.'); await loadSlots(); }}
+      onBooked={async () => { await loadSlots(); }}
       onStale={loadSlots} />}
   </BuyerShell>;
 }
@@ -148,6 +148,7 @@ function BookDialog({ open, onOpenChange, services, slots, held, onBooked, onSta
   const [startId, setStartId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [createdId, setCreatedId] = useState('');  // booking made but payment page failed → retry payment only
   const service = services.find(s => s.id === serviceId) ?? null;
   const starts = useMemo(() => service ? validStarts(slots, held, service.required_slots) : new Map<string, Slot[]>(), [service, slots, held]);
   const startDays = useMemo(() => groupByDate(slots.filter(s => starts.has(s.id))), [slots, starts]);
@@ -156,17 +157,25 @@ function BookDialog({ open, onOpenChange, services, slots, held, onBooked, onSta
   const runIds = new Set(run.map(s => s.id));
   const freeThatDay = day ? (groupByDate(slots.filter(s => !held.has(s.id))).get(day) ?? []) : [];
 
+  useEffect(() => { if (!open) setCreatedId(''); }, [open]);
   useEffect(() => { setDay(''); setStartId(''); }, [serviceId]);
   useEffect(() => { setStartId(''); }, [day]);
   useEffect(() => { if (startId && !starts.has(startId)) setStartId(''); }, [starts, startId]);
 
   async function confirm() {
+    if (createdId) {  // the time is already held; only retry the payment page
+      setBusy(true); setError('');
+      const payError = await startCheckout(createdId);
+      if (payError) { setBusy(false); setError(`${payError} Your time is held — you can also pay from My bookings.`); }
+      return;
+    }
     if (!service || !startId) return;
     setBusy(true); setError('');
-    const { error: rpcError } = await supabase.rpc('create_booking', { p_service_id: service.id, p_start_slot_id: startId });
-    setBusy(false);
-    if (rpcError) { setError(errMessage(rpcError, 'We couldn’t complete the booking.')); await onStale(); return; }
-    await onBooked();
+    const { data: bookingId, error: rpcError } = await supabase.rpc('create_booking', { p_service_id: service.id, p_start_slot_id: startId });
+    if (rpcError || !bookingId) { setBusy(false); setError(errMessage(rpcError, 'We couldn’t complete the booking.')); await onStale(); return; }
+    // The booking now holds the time as pending_payment; Stripe's hosted page takes the payment.
+    const payError = await startCheckout(bookingId);
+    if (payError) { setCreatedId(bookingId); setBusy(false); setError(`${payError} Your time is held — try again, or pay from My bookings.`); await onBooked(); }
   }
 
   return <Dialog open={open} onOpenChange={onOpenChange}>
@@ -198,7 +207,7 @@ function BookDialog({ open, onOpenChange, services, slots, held, onBooked, onSta
       </div>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="dash-actions">
-        <button className="dark-button" onClick={confirm} disabled={!service || !startId || busy}>{busy ? 'Booking…' : 'Confirm'}</button>
+        <button className="dark-button" onClick={confirm} disabled={(!createdId && (!service || !startId)) || busy}>{busy ? 'Opening payment…' : createdId ? 'Retry payment' : 'Confirm & Pay'}</button>
         <button className="outline-button" onClick={() => onOpenChange(false)} disabled={busy}><X size={15} />Cancel</button>
       </div>
     </DialogContent>
