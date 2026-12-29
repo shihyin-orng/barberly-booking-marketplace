@@ -362,10 +362,16 @@ select.auth-input { appearance: auto; }
 .photo-manager .is-busy { opacity: .6; pointer-events: none; }
 .photo-grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 14px; }
 .photo-grid li { border: 2px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--card); position: relative; z-index: 61; }
+body:has([role=dialog]) .photo-grid li { z-index: auto; } /* photos sit above the paper texture, but not above a dialog */
 .photo-grid li.is-featured { box-shadow: 4px 4px 0 var(--border); }
 .photo-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
 .photo-tools { display: flex; justify-content: space-between; border-top: 2px solid var(--border); }
-.photo-tools button { display: inline-flex; align-items: center; gap: 5px; padding: 8px 10px; font-size: 11px; background: none; border: 0; }
+.photo-tools :is(button, label) { display: inline-flex; align-items: center; gap: 5px; padding: 8px 10px; font-size: 11px; background: none; border: 0; }
+.photo-note { font-size: 11px; line-height: 1.6; padding: 8px 10px; border-top: 2px solid var(--border); }
+.ai-captions { list-style: none; display: grid; gap: 14px; }
+.ai-captions li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: start; }
+.ai-captions img { width: 84px; height: 84px; object-fit: cover; border: 2px solid var(--border); border-radius: 8px; display: block; }
+.ai-captions small { font-size: 11px; color: var(--muted-foreground); }
 .barber-tabs { display: flex; gap: 10px; flex-wrap: wrap; }
 .barber-tabs button { border: 2px solid var(--border); border-radius: 30px; padding: 9px 18px; font-size: 12px; background: var(--card); }
 .barber-tabs button.is-active { background: var(--foreground); color: var(--primary-foreground); }
@@ -418,6 +424,7 @@ select.auth-input { appearance: auto; }
 .carousel-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--border); background: var(--background); display: grid; place-items: center; }
 .carousel-arrow.is-prev { left: 12px; } .carousel-arrow.is-next { right: 12px; }
 .carousel-count { position: absolute; right: 12px; bottom: 12px; font-size: 11px; padding: 4px 10px; border-radius: 20px; background: var(--foreground); color: var(--primary-foreground); }
+.carousel-caption { font-size: 13px; line-height: 1.7; }
 .carousel-thumbs { display: flex; gap: 10px; flex-wrap: wrap; }
 .carousel-thumbs button { width: 72px; height: 72px; padding: 0; border: 2px solid var(--border); border-radius: 8px; overflow: hidden; background: none; opacity: .65; }
 .carousel-thumbs button.is-active { opacity: 1; box-shadow: 3px 3px 0 var(--border); }

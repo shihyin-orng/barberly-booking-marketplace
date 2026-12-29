@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, ImagePlus, Plus, Star, Trash2 } from 'lucide-react';
+import { ArrowRight, ImagePlus, Plus, Sparkles, Star, Trash2 } from 'lucide-react';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useProfile, type Profile } from '@/hooks/use-profile';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { MAX_PHOTO_BYTES, photoPath } from '@/lib/barberly';
+import { MAX_AI_PHOTOS, requestAiDraft, type AiDraft } from '@/lib/ai-draft';
+import { AiDraftDialog } from '@/components/AiDraftDialog';
 import { LoadingScreen, ShopShell } from '@/components/ShopShell';
 
 type Barber = Tables<'barbers'>;
@@ -169,13 +171,17 @@ function BarberCard({ barber, onChanged }: { barber: Barber; onChanged: () => Pr
         {error && <p className="form-error" role="alert">{error}</p>}
         {notice && <p className="form-notice" role="status">{notice}</p>}
       </form>
-      <PhotoManager barberId={barber.id} />
+      <PhotoManager barberId={barber.id} onIntro={intro => setForm(f => ({ ...f, intro }))} />
     </article>
   );
 }
 
-function PhotoManager({ barberId }: { barberId: string }) {
+function PhotoManager({ barberId, onIntro }: { barberId: string; onIntro: (intro: string) => void }) {
   const [photos, setPhotos] = useState<Photo[]>([]);
+  const [picked, setPicked] = useState<string[]>([]); // photos the AI may read; not saved anywhere
+  const [writing, setWriting] = useState(false);
+  const [draft, setDraft] = useState<AiDraft | null>(null);
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
@@ -188,7 +194,7 @@ function PhotoManager({ barberId }: { barberId: string }) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = '';
     if (!files.length) return;
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setNotice('');
     let order = photos.length;
     const problems: string[] = [];
     for (const file of files) {
@@ -205,17 +211,29 @@ function PhotoManager({ barberId }: { barberId: string }) {
     await load();
   }
   async function toggleFeatured(photo: Photo) {
-    setError('');
+    setError(''); setNotice('');
     const { error: updateError } = await supabase.from('barber_photos').update({ is_featured: !photo.is_featured }).eq('id', photo.id);
     if (updateError) setError('Updating failed.'); else await load();
   }
   async function remove(photo: Photo) {
     if (!window.confirm('Delete this photo?')) return;
-    setError('');
+    setError(''); setNotice('');
     const { error: storageError } = await supabase.storage.from(BUCKET).remove([photo.storage_path]);
     if (storageError) { setError('Deleting the file failed.'); return; }
     const { error: rowError } = await supabase.from('barber_photos').delete().eq('id', photo.id);
     if (rowError) setError('Deleting failed.'); else await load();
+  }
+  const urlOf = (photo: Photo) => supabase.storage.from(BUCKET).getPublicUrl(photo.storage_path).data.publicUrl;
+  const chosen = photos.filter(p => picked.includes(p.id)); // a deleted photo drops out
+  async function write() {
+    setWriting(true); setError(''); setNotice('');
+    const result = await requestAiDraft(barberId, chosen.map(p => p.id));
+    setWriting(false);
+    if ('error' in result) setError(result.error); else setDraft(result.draft);
+  }
+  async function applied(intro: string) {
+    setDraft(null); setPicked([]); onIntro(intro);
+    await load(); setNotice('Applied. Customers can see it now.');
   }
   return (
     <div className="photo-manager">
@@ -226,16 +244,24 @@ function PhotoManager({ barberId }: { barberId: string }) {
         <ul className="photo-grid">
           {photos.map(photo => (
             <li key={photo.id} className={photo.is_featured ? 'is-featured' : ''}>
-              <img src={supabase.storage.from(BUCKET).getPublicUrl(photo.storage_path).data.publicUrl} alt={photo.caption ?? 'Hairstyle photo'} loading="lazy" />
+              <img src={urlOf(photo)} alt={photo.caption ?? 'Hairstyle photo'} loading="lazy" />
               <div className="photo-tools">
                 <button type="button" onClick={() => toggleFeatured(photo)} aria-pressed={photo.is_featured} title={photo.is_featured ? 'Unfeature' : 'Feature'}><Star size={14} fill={photo.is_featured ? 'currentColor' : 'none'} />{photo.is_featured ? 'Featured' : 'Feature'}</button>
-                <button type="button" onClick={() => remove(photo)} aria-label="Delete photo"><Trash2 size={14} /></button>
+                <label title="Let the AI read this photo"><input type="checkbox" checked={picked.includes(photo.id)} disabled={writing || (chosen.length >= MAX_AI_PHOTOS && !picked.includes(photo.id))} onChange={e => setPicked(e.target.checked ? [...chosen.map(p => p.id), photo.id] : picked.filter(id => id !== photo.id))} />AI</label>
+                <button type="button" onClick={() => remove(photo)} disabled={writing} aria-label="Delete photo"><Trash2 size={14} /></button>
               </div>
+              {photo.caption && <p className="photo-note">{photo.caption}</p>}
             </li>
           ))}
         </ul>
       )}
+      {photos.length > 0 && <div className="dash-actions">
+        <button type="button" className="dark-button" onClick={write} disabled={writing || chosen.length === 0}><Sparkles size={14} />{writing ? 'Writing… (up to a minute)' : 'Write with AI'}</button>
+        <p className="dash-help">Tick “AI” on up to {MAX_AI_PHOTOS} photos. They are sent to OpenAI, which drafts the intro and captions for you to check.</p>
+      </div>}
       {error && <p className="form-error" role="alert">{error}</p>}
+      {notice && <p className="form-notice" role="status">{notice}</p>}
+      {draft && <AiDraftDialog barberId={barberId} draft={draft} photoUrls={new Map(photos.map(p => [p.id, urlOf(p)]))} onApplied={applied} onClose={() => { setDraft(null); void load(); }} />}
     </div>
   );
 }

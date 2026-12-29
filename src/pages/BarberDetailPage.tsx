@@ -128,6 +128,7 @@ function PhotoCarousel({ photos, name }: { photos: Photo[]; name: string }) {
       </>}
       <span className="carousel-count">{index + 1} / {photos.length}</span>
     </div>
+    {current.caption && <p className="carousel-caption">{current.caption}</p>}
     {photos.length > 1 && <div className="carousel-thumbs">{photos.map((p, i) => <button key={p.id} className={i === index ? 'is-active' : ''} onClick={() => setIndex(i)} aria-label={`Show photo ${i + 1}`} aria-current={i === index}><img src={photoUrl(p.storage_path)} alt="" loading="lazy" /></button>)}</div>}
     <Dialog open={zoom} onOpenChange={setZoom}>
       <DialogContent className="lightbox">

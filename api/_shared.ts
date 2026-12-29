@@ -29,7 +29,7 @@ const supabaseAuth = createClient(SUPABASE_URL, requireEnv('VITE_SUPABASE_PUBLIS
 /** Error text that is safe to log: secrets (and anything after their prefix up to a quote) are masked. */
 export function safeErr(e: unknown): string {
   const raw = e instanceof Error ? `${e.name}: ${e.message}` : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e);
-  return raw.replace(/(sb_secret_|sb_publishable_|sk_(?:test|live)_|rk_(?:test|live)_|whsec_|eyJ)[^"'\s]*(\s[^"']*)?/g, '$1[redacted]').slice(0, 300);
+  return raw.replace(/(sb_secret_|sb_publishable_|sk_(?:test|live)_|rk_(?:test|live)_|whsec_|\bsk-|eyJ)[^"'\s]*(\s[^"']*)?/g, '$1[redacted]').slice(0, 300);
 }
 
 /** The signed-in Supabase user behind `Authorization: Bearer <access token>`, or null. */
@@ -42,11 +42,14 @@ export async function userFromRequest(req: ApiRequest) {
   return error ? null : data.user;
 }
 
+export function isUuid(v: unknown): v is string {
+  return typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+}
+
 /** booking_id from a JSON body, only if it looks like a UUID. */
 export function readBookingId(req: ApiRequest): string {
-  const body = (req.body ?? {}) as { booking_id?: unknown };
-  const id = typeof body.booking_id === 'string' ? body.booking_id : '';
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : '';
+  const { booking_id: id } = (req.body ?? {}) as { booking_id?: unknown };
+  return isUuid(id) ? id : '';
 }
 
 export const SITE_URL = 'https://barber.orngstudio.com';
