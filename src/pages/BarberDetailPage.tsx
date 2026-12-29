@@ -75,7 +75,7 @@ export function BarberDetailPage() {
   if (barber === null) return <NotFoundPage />;
   const free = slots.filter(s => !held.has(s.id));
   const days = groupByDate(free);
-  const canBook = role !== 'shop';
+  const canBook = role !== 'shop' && role !== 'admin'; // create_booking only accepts customers
 
   return <BuyerShell>
     <Link to="/barbers" className="back-link"><ArrowLeft size={16} /> All barbers</Link>

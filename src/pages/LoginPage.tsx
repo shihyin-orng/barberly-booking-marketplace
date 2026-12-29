@@ -6,21 +6,21 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff, Scissors } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/components/AuthProvider';
-import { accountRole, homeFor, signUpOptions, type AccountRole } from '@/lib/barberly';
+import { accountRole, homeFor, signUpOptions, type SignUpRole } from '@/lib/barberly';
 import { safeNext } from '@/lib/booking';
 export function LoginPage() {
   useDocumentTitle('Sign in or join — Barberly');
   const navigate = useAppNavigate();
   const { user, loading } = useAuth();
   const [mode, setMode] = useState('signin');
-  const [role, setRole] = useState<AccountRole>('customer');
+  const [role, setRole] = useState<SignUpRole>('customer');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  // Post-login redirect branches on profiles.role: shop → /shop, customer → /barbers.
+  // Post-login redirect branches on profiles.role: shop → /shop, admin → /admin/payouts, customer → /barbers.
   async function goHome(userId: string, replace = false) {
     const { data } = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle();
     const home = homeFor(accountRole(data?.role));

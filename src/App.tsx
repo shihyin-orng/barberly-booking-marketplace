@@ -6,12 +6,14 @@ import { BarbersPage } from "@/pages/BarbersPage";
 import { BarberDetailPage } from "@/pages/BarberDetailPage";
 import { MyBookingsPage } from "@/pages/MyBookingsPage";
 import { BookingSuccessPage } from "@/pages/BookingSuccessPage";
+import { AdminPayoutsPage } from "@/pages/AdminPayoutsPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { ShopPage } from "@/pages/ShopPage";
 import { ShopBookingsPage } from "@/pages/ShopBookingsPage";
+import { ShopEarningsPage } from "@/pages/ShopEarningsPage";
 
 // Routes: /, /login, /barbers + /barbers/:id (public browse + Book dialog), /bookings (my bookings),
-// /shop + /shop/bookings (shop dashboard).
+// /shop + /shop/bookings + /shop/earnings (shop dashboard), /admin/payouts (admin only).
 // Signed-in pages guard themselves (useProfile redirects to /login; role mismatches bounce to their home).
 export function App() {
   return (
@@ -24,6 +26,8 @@ export function App() {
       <Route path="/bookings/success" element={<BookingSuccessPage />} />
       <Route path="/shop" element={<ShopPage />} />
       <Route path="/shop/bookings" element={<ShopBookingsPage />} />
+      <Route path="/shop/earnings" element={<ShopEarningsPage />} />
+      <Route path="/admin/payouts" element={<AdminPayoutsPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

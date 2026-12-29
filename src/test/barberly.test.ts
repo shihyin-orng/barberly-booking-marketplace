@@ -11,12 +11,13 @@ describe('Barberly account rules', () => {
   it('reads the role from profiles.role; only shop gets the shop branch (no admin branch)', () => {
     expect(accountRole('shop')).toBe('shop');
     expect(accountRole('customer')).toBe('customer');
-    expect(accountRole('admin')).toBe('customer');
+    expect(accountRole('admin')).toBe('admin');
     expect(accountRole(undefined)).toBe('customer');
   });
   it('routes shops to /shop and customers to /barbers', () => {
     expect(homeFor('shop')).toBe('/shop');
     expect(homeFor('customer')).toBe('/barbers');
+    expect(homeFor('admin')).toBe('/admin/payouts');
   });
   it('customers see discovery and booking coming next', () => {
     expect(roleMessages.customer.english).toBe('Barbers near you are coming soon — browse & booking arrive in the next milestone.');

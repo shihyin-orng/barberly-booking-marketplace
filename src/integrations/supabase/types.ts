@@ -40,6 +40,7 @@ export type Database = {
         Insert: { created_at?: string; customer_id: string; id?: string; paid_at?: string | null; payout_id?: string | null; price: number; service_id: string; status?: string; updated_at?: string }
         Update: { created_at?: string; customer_id?: string; id?: string; paid_at?: string | null; payout_id?: string | null; price?: number; service_id?: string; status?: string; updated_at?: string }
         Relationships: [
+          { foreignKeyName: "bookings_payout_id_fkey"; columns: ["payout_id"]; isOneToOne: false; referencedRelation: "payouts"; referencedColumns: ["id"] },
           { foreignKeyName: "bookings_customer_id_fkey"; columns: ["customer_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
           { foreignKeyName: "bookings_service_id_fkey"; columns: ["service_id"]; isOneToOne: false; referencedRelation: "services"; referencedColumns: ["id"] },
         ]
@@ -55,6 +56,16 @@ export type Database = {
         Insert: { effective_from: string; id?: string; note?: string | null; platform_pct: number }
         Update: { effective_from?: string; id?: string; note?: string | null; platform_pct?: number }
         Relationships: []
+      }
+      payouts: {
+        Row: { bank_reference: string | null; bookings_count: number; created_at: string; created_by: string | null; gross: number; id: string; marked_transferred_at: string | null; note: string | null; platform_cut: number; platform_pct: number | null; shop_cut: number; shop_id: string; shop_name: string | null; status: string; transferred_by: string | null }
+        Insert: { bank_reference?: string | null; bookings_count: number; created_at?: string; created_by?: string | null; gross: number; id?: string; marked_transferred_at?: string | null; note?: string | null; platform_cut: number; platform_pct?: number | null; shop_cut: number; shop_id: string; shop_name?: string | null; status?: string; transferred_by?: string | null }
+        Update: { bank_reference?: string | null; bookings_count?: number; created_at?: string; created_by?: string | null; gross?: number; id?: string; marked_transferred_at?: string | null; note?: string | null; platform_cut?: number; platform_pct?: number | null; shop_cut?: number; shop_id?: string; shop_name?: string | null; status?: string; transferred_by?: string | null }
+        Relationships: [
+          { foreignKeyName: "payouts_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "payouts_shop_id_fkey"; columns: ["shop_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "payouts_transferred_by_fkey"; columns: ["transferred_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
       }
       platform_settings: {
         Row: { currency: string; currency_minor_units: number; id: boolean; slot_minutes: number; updated_at: string }
@@ -84,8 +95,15 @@ export type Database = {
         Row: { created_at: string | null; customer_id: string | null; ends_at: string | null; id: string | null; paid_at: string | null; payout_id: string | null; price: number | null; service_id: string | null; starts_at: string | null; status: string | null; updated_at: string | null }
         Relationships: []
       }
+      owed_bookings: {
+        Row: { barber_id: string | null; barber_name: string | null; booking_id: string | null; customer_id: string | null; paid_at: string | null; platform_cut: number | null; platform_pct: number | null; price: number | null; service_name: string | null; shop_cut: number | null; shop_id: string | null; shop_name: string | null }
+        Relationships: []
+      }
     }
     Functions: {
+      build_payout: { Args: { p_booking_ids: string[]; p_expected_shop_cut?: number; p_note?: string }; Returns: string }
+      cancel_payout: { Args: { p_payout_id: string }; Returns: undefined }
+      mark_payout_transferred: { Args: { p_bank_reference?: string; p_payout_id: string }; Returns: undefined }
       become_shop: { Args: Record<PropertyKey, never>; Returns: string }
       create_booking: { Args: { p_service_id: string; p_start_slot_id: string }; Returns: string }
     }

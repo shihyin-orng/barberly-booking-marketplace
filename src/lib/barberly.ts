@@ -1,14 +1,16 @@
-export type AccountRole = 'customer' | 'shop';
+export type AccountRole = 'customer' | 'shop' | 'admin';
+/** Roles a person can pick at sign-up. Admin is promotion-only (a migration), never a sign-up choice. */
+export type SignUpRole = Exclude<AccountRole, 'admin'>;
 
-/** Role as the app uses it, read from profiles.role (never user_metadata). Admin has no branch yet. */
+/** Role as the app uses it, read from profiles.role (never user_metadata). */
 export function accountRole(profileRole: string | null | undefined): AccountRole {
-  return profileRole === 'shop' ? 'shop' : 'customer';
+  return profileRole === 'shop' || profileRole === 'admin' ? profileRole : 'customer';
 }
 /** Where a signed-in user lands. */
 export function homeFor(role: AccountRole): string {
-  return role === 'shop' ? '/shop' : '/barbers';
+  return role === 'shop' ? '/shop' : role === 'admin' ? '/admin/payouts' : '/barbers';
 }
-export function signUpOptions(role: AccountRole, origin: string) {
+export function signUpOptions(role: SignUpRole, origin: string) {
   return { data: { role }, emailRedirectTo: origin };
 }
 export const roleMessages = {

@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { Toaster } from '@/components/ui/sonner';
 import { useAuth } from '@/components/AuthProvider';
 import { signOutTo } from '@/hooks/use-profile';
+import { supabase } from '@/integrations/supabase/client';
 
 /** Header + nav for the customer side. Public pages work signed out too. */
 export function BuyerShell({ children }: { children: ReactNode }) {
@@ -12,6 +13,14 @@ export function BuyerShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Only decides whether the Payouts link shows; access itself is enforced by RLS and the admin RPCs.
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setIsAdmin(false);
+    if (user) void supabase.from('profiles').select('role').eq('id', user.id).maybeSingle().then(({ data }) => { if (active) setIsAdmin(data?.role === 'admin'); });
+    return () => { active = false; };
+  }, [user]);
   async function signOut() {
     setBusy(true);
     const message = await signOutTo(navigate);
@@ -24,7 +33,7 @@ export function BuyerShell({ children }: { children: ReactNode }) {
         <Link to="/" className="wordmark">Barberly<span>.</span></Link>
         <nav className="dash-nav" aria-label="Customer">
           <NavLink to="/barbers" end>Barbers</NavLink>
-          <NavLink to="/bookings">My bookings</NavLink>
+          {isAdmin ? <NavLink to="/admin/payouts">Payouts</NavLink> : <NavLink to="/bookings">My bookings</NavLink>}
         </nav>
         <div className="shell-account">
           {user
