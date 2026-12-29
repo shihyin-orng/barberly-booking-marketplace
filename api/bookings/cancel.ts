@@ -35,9 +35,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
   }
 
-  // The free_slots_on_cancel trigger releases the held slots.
+  // The free_slots_on_cancel trigger releases the held slots. Only cancel if no new Stripe page was opened since we
+  // looked (another tab pressing Pay now), or that page would stay payable.
   const { data: done, error: updateError } = await supabaseAdmin.from('bookings')
-    .update({ status: 'cancelled' }).eq('id', booking.id).eq('status', 'pending_payment').select('id');
+    .update({ status: 'cancelled' }).eq('id', booking.id).eq('status', 'pending_payment')
+    .filter('stripe_checkout_session_id', booking.stripe_checkout_session_id ? 'eq' : 'is', booking.stripe_checkout_session_id ?? null)
+    .select('id');
   if (updateError) return res.status(500).json({ error: 'could not cancel' });
   if (!done?.length) return res.status(409).json({ error: 'booking changed, refresh and try again' });
   return res.status(200).json({ cancelled: true });

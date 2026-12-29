@@ -166,7 +166,7 @@ function BookDialog({ open, onOpenChange, services, slots, held, onBooked, onSta
     if (createdId) {  // the time is already held; only retry the payment page
       setBusy(true); setError('');
       const payError = await startCheckout(createdId);
-      if (payError) { setBusy(false); setError(`${payError} Your time is held — you can also pay from My bookings.`); }
+      if (payError) { setBusy(false); setError(`${payError.message} ${payError.retry ? 'Your time is held — you can also pay from My bookings.' : 'See My bookings for its status.'}`); }
       return;
     }
     if (!service || !startId) return;
@@ -175,7 +175,7 @@ function BookDialog({ open, onOpenChange, services, slots, held, onBooked, onSta
     if (rpcError || !bookingId) { setBusy(false); setError(errMessage(rpcError, 'We couldn’t complete the booking.')); await onStale(); return; }
     // The booking now holds the time as pending_payment; Stripe's hosted page takes the payment.
     const payError = await startCheckout(bookingId);
-    if (payError) { setCreatedId(bookingId); setBusy(false); setError(`${payError} Your time is held — try again, or pay from My bookings.`); await onBooked(); }
+    if (payError) { setCreatedId(bookingId); setBusy(false); setError(`${payError.message} ${payError.retry ? 'Your time is held — try again, or pay from My bookings.' : 'See My bookings for its status.'}`); await onBooked(); }
   }
 
   return <Dialog open={open} onOpenChange={onOpenChange}>

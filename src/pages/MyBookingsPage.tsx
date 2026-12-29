@@ -7,7 +7,7 @@ import { LoadingScreen } from '@/components/ShopShell';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { formatPrice, taipeiDate, taipeiTime } from '@/lib/barberly';
-import { STATUS_LABELS } from '@/lib/booking';
+import { canStillPay, STATUS_LABELS } from '@/lib/booking';
 import { errMessage } from '@/lib/errors';
 import { cancelBooking, startCheckout } from '@/lib/checkout';
 
@@ -47,14 +47,14 @@ export function MyBookingsPage() {
     // Server closes the Stripe page, then cancels; the trg_free_slots_on_cancel trigger frees the slots.
     const cancelError = await cancelBooking(id);
     setBusyId('');
-    if (cancelError) { setError(cancelError); await load(); return; }
     await load();
+    if (cancelError) setError(cancelError);  // after load(), which clears the error
   }
 
   async function pay(id: string) {
     setBusyId(id); setError('');
     const payError = await startCheckout(id);
-    if (payError) { setBusyId(''); setError(payError); }
+    if (payError) { await load(); setBusyId(''); setError(payError.message); }  // after load(), which clears the error
   }
 
   if (!ready || !user || role === 'shop') return <LoadingScreen />;
@@ -62,7 +62,7 @@ export function MyBookingsPage() {
     <section className="dash-intro">
       <span className="eyebrow">YOUR CHAIR IS SAVED</span>
       <h1>My bookings</h1>
-      <p>Times are Taipei time (GMT+8). A Reserved time is held for you until you pay or cancel it. Paid bookings can’t be cancelled here.</p>
+      <p>Times are Taipei time (GMT+8). A Reserved time is held for about an hour. Start your payment within 25 minutes of booking, or it’s cancelled automatically. Paid bookings can’t be cancelled here.</p>
     </section>
     {(error || loadError) && <p className="form-error" role="alert">{error || loadError}</p>}
     {rows === null && !error && <p role="status">Loading…</p>}
@@ -79,7 +79,7 @@ export function MyBookingsPage() {
           <strong>{formatPrice(r.price ?? 0)}</strong>
           <span className="role-tag">{STATUS_LABELS[r.status ?? ''] ?? r.status}</span>
           {r.status === 'pending_payment' && r.id && <>
-            <button className="dark-button" onClick={() => pay(r.id!)} disabled={busyId === r.id}>{busyId === r.id ? 'Working…' : 'Pay now'}</button>
+            {canStillPay(r.starts_at) && <button className="dark-button" onClick={() => pay(r.id!)} disabled={busyId === r.id}>{busyId === r.id ? 'Working…' : 'Pay now'}</button>}
             <button className="outline-button" onClick={() => cancel(r.id!)} disabled={busyId === r.id}>Cancel</button>
           </>}
         </div>

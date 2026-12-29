@@ -55,6 +55,11 @@ export function safeNext(next: string | null | undefined): string | null {
   return next;
 }
 
+/** Whether to offer "Pay now": the time is still ahead. The server (api/bookings/checkout) has the final say. */
+export function canStillPay(startsAt: string | null, now = Date.now()): boolean {
+  return !!startsAt && Date.parse(startsAt) > now;
+}
+
 export const STATUS_LABELS: Record<string, string> = {
   pending_payment: 'Reserved',  // DB status pending_payment: time held, waiting for Stripe payment (M2.1)
   paid: 'Paid',
