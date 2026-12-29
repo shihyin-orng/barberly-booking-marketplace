@@ -49,6 +49,6 @@ export function readBookingId(req: ApiRequest): string {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : '';
 }
 
-export const SITE_URL = 'https://barberly-booking-marketplace.vercel.app';
+export const SITE_URL = 'https://barber.orngstudio.com';
 
 export { toStripeAmount } from './_money.js';
